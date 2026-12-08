@@ -60,3 +60,14 @@ print(f"Training observations: {len(train)}")
 print(f"Test observations: {len(test)}")
 print("\nTest results (January 2020 to December 2025)")
 print(pd.DataFrame(results).round(2).to_string(index=False))
+
+# Save the observed volatility and all forecasts for each test month.
+test_predictions = pd.DataFrame(predictions, index=test.index)
+test_predictions.insert(0, "target_month", target_month[test.index].astype(str))
+test_predictions.insert(1, "observed_volatility", test[target])
+
+output_path = project_dir / "results" / "test_predictions.csv"
+output_path.parent.mkdir(parents=True, exist_ok=True)
+test_predictions.to_csv(output_path, index=False)
+
+print(f"\nSaved {len(test_predictions)} monthly forecasts to {output_path.relative_to(project_dir)}")
