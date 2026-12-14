@@ -3,9 +3,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error
-from sklearn.neural_network import MLPRegressor
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+
+from forecast_models import FEATURE_SETS, make_models
 
 
 project_dir = Path(__file__).resolve().parents[1]
@@ -21,26 +20,10 @@ validation = dataset.loc[
 ]
 
 target = "next_month_realised_vol"
-feature_sets = {
-    "A: Past volatility": ["realised_vol"],
-    "B: Past volatility + VIX": ["realised_vol", "vix"],
-    "C: Past volatility + VIX + EBP": ["realised_vol", "vix", "ebp_lag1"],
-}
 
 results = []
-for name, features in feature_sets.items():
-    # Fit the scaler and network using training data only.
-    model = make_pipeline(
-        StandardScaler(),
-        MLPRegressor(
-            hidden_layer_sizes=(8,),
-            activation="relu",
-            solver="lbfgs",
-            alpha=1.0,
-            max_iter=2000,
-            random_state=42,
-        ),
-    )
+for name, features in FEATURE_SETS.items():
+    model = make_models()["Neural network"]
     model.fit(train[features], train[target])
     forecast = model.predict(validation[features])
     results.append(
