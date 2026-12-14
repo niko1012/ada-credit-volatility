@@ -2,11 +2,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error
-from sklearn.neural_network import MLPRegressor
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+
+from forecast_models import FEATURE_SETS, make_models
 
 
 project_dir = Path(__file__).resolve().parents[1]
@@ -18,33 +16,12 @@ train = dataset.loc[target_month < "2020-01"]
 test = dataset.loc[(target_month >= "2020-01") & (target_month <= "2025-12")]
 
 target = "next_month_realised_vol"
-feature_sets = {
-    "A": ["realised_vol"],
-    "B": ["realised_vol", "vix"],
-    "C": ["realised_vol", "vix", "ebp_lag1"],
-}
-
 predictions = {"Persistence": test["realised_vol"]}
 
-for label, features in feature_sets.items():
-    linear = LinearRegression()
-    linear.fit(train[features], train[target])
-    predictions[f"Linear regression {label}"] = linear.predict(test[features])
-
-    # Keep the network settings used on the validation period.
-    network = make_pipeline(
-        StandardScaler(),
-        MLPRegressor(
-            hidden_layer_sizes=(8,),
-            activation="relu",
-            solver="lbfgs",
-            alpha=1.0,
-            max_iter=2000,
-            random_state=42,
-        ),
-    )
-    network.fit(train[features], train[target])
-    predictions[f"Neural network {label}"] = network.predict(test[features])
+for label, features in FEATURE_SETS.items():
+    for model_name, model in make_models().items():
+        model.fit(train[features], train[target])
+        predictions[f"{model_name} {label}"] = model.predict(test[features])
 
 results = []
 for name, forecast in predictions.items():
