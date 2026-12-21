@@ -1,11 +1,17 @@
 from pathlib import Path
+from shutil import copyfile
 
 import pandas as pd
 import requests
 
 
-# Create the folder containing the downloaded datasets.
-DATA_FOLDER = Path("data/raw")
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+DATA_FOLDER = PROJECT_DIR / "data" / "raw"
+EBP_SNAPSHOT = PROJECT_DIR / "data" / "snapshots" / "ebp.csv"
+
+if not EBP_SNAPSHOT.is_file():
+    raise FileNotFoundError("Missing EBP snapshot at data/snapshots/ebp.csv")
+
 DATA_FOLDER.mkdir(parents=True, exist_ok=True)
 
 # Include December 1989 to calculate the first return of January 1990.
@@ -46,32 +52,30 @@ print("Number of observations:", len(sp500))
 print(sp500.head())
 print(sp500.tail())
 
-# Download the VIX and Excess Bond Premium datasets.
-sources = {
-    "vix.csv": (
-        "https://cdn-api.cboe.com/api/global/us_indices/"
-        "daily_prices/VIX_History.csv"
-    ),
-    "ebp.csv": (
-        "https://www.federalreserve.gov/econres/"
-        "notes/feds-notes/ebp_csv.csv"
-    ),
-}
+# Download the VIX dataset.
+vix_url = (
+    "https://cdn-api.cboe.com/api/global/us_indices/"
+    "daily_prices/VIX_History.csv"
+)
+response = requests.get(vix_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+response.raise_for_status()
 
-for filename, source_url in sources.items():
-    response = requests.get(
-        source_url,
-        headers={"User-Agent": "Mozilla/5.0"},
-        timeout=30,
-    )
-    response.raise_for_status()
+vix_path = DATA_FOLDER / "vix.csv"
+vix_path.write_bytes(response.content)
+vix = pd.read_csv(vix_path)
 
-    file_path = DATA_FOLDER / filename
-    file_path.write_bytes(response.content)
+print("\nDataset: vix.csv")
+print("Number of observations:", len(vix))
+print(vix.head(2))
+print(vix.tail(2))
 
-    dataset = pd.read_csv(file_path)
+# The Federal Reserve Board revises past EBP estimates. Use the original
+# file with observations through October 2026 for every run.
+# Source: https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv
+ebp = pd.read_csv(EBP_SNAPSHOT)
+copyfile(EBP_SNAPSHOT, DATA_FOLDER / "ebp.csv")
 
-    print("\nDataset:", filename)
-    print("Number of observations:", len(dataset))
-    print(dataset.head(2))
-    print(dataset.tail(2))
+print("\nDataset: ebp.csv (saved snapshot)")
+print("Number of observations:", len(ebp))
+print(ebp.head(2))
+print(ebp.tail(2))

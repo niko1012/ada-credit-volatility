@@ -54,7 +54,9 @@ The final dataset contains **431 monthly forecasting observations**.
 
 ### Data availability and usage
 
-Raw market data are excluded from the repository. The download script identifies the original sources and retrieves the datasets into `data/raw/`.
+The repository includes the Federal Reserve Board's Excess Bond Premium (EBP) series used in this study. The snapshot in `data/snapshots/ebp.csv` contains 646 monthly observations from January 1973 to October 2026. Using this copy keeps the credit data consistent across runs even if the Federal Reserve revises its historical estimates.
+
+The download script retrieves the S&P 500 and VIX series from their original providers and copies the EBP snapshot to `data/raw/ebp.csv`.
 
 Access, automated collection and redistribution are subject to the respective providers' terms.
 
@@ -228,6 +230,9 @@ Its contribution appears stronger during certain episodes of financial stress. H
 
 ```text
 ada-credit-volatility/
+├── data/
+│   └── snapshots/
+│       └── ebp.csv
 ├── docs/
 │   └── proposal.md
 ├── figures/
@@ -257,7 +262,7 @@ ada-credit-volatility/
 └── requirements.txt
 ```
 
-The `data/` and `results/` directories are generated automatically when running the relevant scripts.
+The scripts create `data/raw/`, `data/processed/` and `results/` automatically.
 
 The `forecast_models.py` module contains shared model definitions and predictor sets imported by the evaluation scripts.
 
@@ -265,9 +270,9 @@ The `forecast_models.py` module contains shared model definitions and predictor 
 
 ### Requirements
 
-The project was developed and tested using Python in GitHub Codespaces.
+The project was developed and tested with Python 3.14.2 in GitHub Codespaces.
 
-The required Python packages are listed in `requirements.txt`.
+The `requirements.txt` file specifies the exact versions of the required Python packages to improve reproducibility across computing environments.
 
 The complete analysis takes approximately **30 seconds** in the tested GitHub Codespaces environment, excluding dependency installation and data downloads.
 
@@ -339,7 +344,7 @@ The following files are generated automatically during execution.
 | `results/stress_analysis.csv` | Performance across market conditions |
 | `figures/` | Descriptive and forecasting figures |
 
-Historical data revisions and differences in software versions may lead to small variations in reproduced results.
+Hardware differences, numerical optimisation and updates to the S&P 500 or VIX data may cause small variations in the results.
 
 ## 10. Limitations
 
