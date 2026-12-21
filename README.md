@@ -2,99 +2,352 @@
 
 **Nikola Samardzic — Advanced Data Analytics — HEC Lausanne, 2026**
 
-## Research Question
+## 1. Research Question
 
-Does credit-market information improve one-month-ahead forecasts of S&P 500 realised volatility beyond past volatility and the VIX?
+**Does credit-market information improve one-month-ahead forecasts of S&P 500 realised volatility beyond past volatility and the VIX?**
 
-## Project Overview
+## 2. Project Overview
 
-This project examines whether information from the corporate bond market improves forecasts of US equity-market risk.
+This project investigates whether information from the US corporate bond market provides additional predictive value for equity-market volatility.
 
-Credit-market conditions may contain information about future equity volatility that is not fully captured by past volatility or the VIX.
+Credit-market conditions reflect investors' risk appetite, financing conditions and compensation for bearing credit risk. These factors may contain information about future equity-market uncertainty beyond what is already reflected in historical volatility and option prices.
 
-The objective is to assess this additional predictive value by comparing forecasts with and without a credit-market indicator. Finding no improvement would also provide an answer to the research question.
+The analysis focuses on the Federal Reserve's Excess Bond Premium (EBP) and evaluates its contribution to forecasting the following month's realised volatility of the S&P 500.
 
-## Data
+The project also investigates whether the predictive value of credit-market information varies across market conditions, particularly during periods of financial stress.
 
-The study covers January 1990 to December 2025 and uses three publicly accessible sources:
+## 3. Data
+
+The study covers January 1990 to December 2025 and combines three financial datasets.
 
 | Source | Dataset | Frequency | Role |
 |---|---|---|---|
-| Yahoo Finance | S&P 500 index closing levels (`^GSPC`) | Daily | Construction of realised volatility |
-| Cboe | VIX closing values | Daily | Implied-volatility indicator |
+| Yahoo Finance | S&P 500 index (`^GSPC`) | Daily | Construction of realised volatility |
+| Cboe | VIX Index | Daily | Implied volatility indicator |
 | Federal Reserve Board | Excess Bond Premium (EBP) | Monthly | Credit-market indicator |
 
-Daily S&P 500 returns are calculated from consecutive closing levels using:
+### Data sources
+
+- [Yahoo Finance — S&P 500 Historical Data](https://finance.yahoo.com/quote/%5EGSPC/history/)
+- [Cboe — VIX Historical Data](https://www.cboe.com/tradable-products/vix/vix-historical-data/)
+- [Federal Reserve Board — Excess Bond Premium](https://www.federalreserve.gov/econres/notes/feds-notes/updating-the-recession-risk-and-the-excess-bond-premium-20161006.html)
+
+### Data preparation
+
+Daily S&P 500 returns are calculated from consecutive closing levels:
 
 `daily_return = close_today / close_previous_trading_day - 1`
 
-The final trading-day close of December 1989 is also collected to calculate the first daily return of January 1990.
+December 1989 observations are also collected to calculate the first daily return of January 1990.
 
-The S&P 500 series is a price index: the calculated returns exclude reinvested dividends.
+Monthly realised volatility is calculated as the sample standard deviation of daily returns within each calendar month, annualised and expressed as a percentage:
 
-Using the S&P 500 aligns the equity-market universe with the index underlying the VIX.
+`realised_volatility = standard_deviation(daily_returns) × sqrt(252) × 100`
 
-### Sources
+The VIX is represented by its closing value on the final trading day of each month.
 
-- [Yahoo Finance — S&P 500 Historical Data](https://finance.yahoo.com/quote/%5EGSPC/history/)
-- [Cboe — VIX Historical Data](https://www.cboe.com/tradable-products/vix/vix-historical-data)
-- [Federal Reserve Board — Excess Bond Premium](https://www.federalreserve.gov/econres/notes/feds-notes/updating-the-recession-risk-and-the-excess-bond-premium-20161006.html)
+The EBP is lagged by one calendar month to account for its publication delay.
 
-## Prediction Target
+The preparation process includes checks for missing values, duplicate dates and chronological alignment across datasets.
 
-The prediction target is realised S&P 500 volatility during the following calendar month.
+The final dataset contains **431 monthly forecasting observations**.
 
-Monthly realised volatility is calculated as the sample standard deviation of daily returns within each month, annualised by multiplying by the square root of 252.
+### Data availability and usage
 
-Forecasts are formed at each month-end to predict volatility during the next month. Predictor alignment accounts for publication timing, subject to the historical-data limitations discussed below.
+Raw market data are excluded from the repository. The download script identifies the original sources and retrieves the datasets into `data/raw/`.
 
-## Methodology
+Access, automated collection and redistribution are subject to the respective providers' terms.
 
-### Predictor Sets
+- [Yahoo Terms of Service](https://legal.yahoo.com/ie/fr/yahoo/terms/otos/index.html) — Automated data collection requires prior express permission.
+- [Cboe Terms and Conditions](https://www.cboe.com/terms) — Historical market data are subject to proprietary rights and restrictions on reuse and redistribution.
+- [Federal Reserve Board Disclaimer](https://www.federalreserve.gov/disclaimer.htm) — Board-produced information is generally in the public domain unless otherwise indicated.
 
-Three sets of predictors are compared:
+Users should ensure that they have the necessary permissions before downloading or reusing the data.
 
-1. **Past volatility:** realised volatility during the most recently completed month.
-2. **Past volatility and VIX:** the first predictor set plus the final VIX closing value of the month.
-3. **Past volatility, VIX and credit:** the second predictor set plus the EBP, lagged to account for its publication timing.
+## 4. Methodology
 
-Comparisons use the same forecast months so that differences in accuracy reflect the information added.
+### Prediction target
+
+The prediction target is the annualised realised volatility of the S&P 500 during the following calendar month.
+
+Forecasts are formed at the end of each month using information associated with the current and preceding months.
+
+### Predictor sets
+
+Three predictor sets are compared to isolate the incremental contribution of each source of information.
+
+| Specification | Predictors |
+|---|---|
+| A | Current realised volatility |
+| B | Current realised volatility and VIX |
+| C | Current realised volatility, VIX and lagged EBP |
+
+The central comparison is between specifications B and C, which differ only through the inclusion of the EBP.
 
 ### Models
 
-- **Persistence benchmark:** next month's volatility is forecast to equal the most recently observed monthly volatility.
-- **Linear regression:** an interpretable model for assessing the contribution of each predictor set.
-- **Small feedforward neural network:** a model for investigating whether nonlinear relationships improve forecast accuracy.
+The main forecasting analysis uses three approaches.
 
-### Evaluation
+- **Persistence benchmark:** forecasts next month's volatility using the current month's realised volatility.
+- **Linear regression:** provides an interpretable baseline for assessing linear predictive relationships.
+- **Feedforward neural network:** investigates potential nonlinear relationships between financial indicators and future volatility.
 
-Training, validation and test periods follow chronological order.
+An additional **Gaussian Process Regression** model is evaluated during the validation period to investigate whether an alternative nonlinear modelling approach produces similar conclusions.
 
-Model settings and preprocessing are determined using the training and validation periods. The test period is reserved for the final evaluation.
+### Neural network configuration
 
-Any preprocessing parameters, including scaling parameters, are estimated using training data only.
+The baseline neural network uses the following configuration.
 
-Forecast accuracy is assessed using:
+| Parameter | Value |
+|---|---|
+| Hidden layers | 1 |
+| Hidden neurons | 8 |
+| Activation function | ReLU |
+| Optimisation algorithm | L-BFGS |
+| L2 regularisation (alpha) | 1.0 |
+| Maximum iterations | 2,000 |
+| Random seed | 42 |
 
-- **Mean Absolute Error (MAE)**
-- **Root Mean Squared Error (RMSE)**
+Input variables are standardised using parameters estimated exclusively from the corresponding training observations.
 
-The central comparison is whether adding the EBP reduces forecast errors relative to a model using past volatility and the VIX.
+## 5. Evaluation Strategy
 
-## Limitations
+The evaluation follows chronological order to preserve the temporal structure of financial data.
 
-The EBP is a monthly estimate published with a delay and subject to historical revisions. Lagging the series addresses publication timing but does not reconstruct the values originally available to investors at each historical date.
+| Period | Target months | Observations |
+|---|---|---:|
+| Training | February 1990 – December 2014 | 299 |
+| Validation | January 2015 – December 2019 | 60 |
+| Test | January 2020 – December 2025 | 72 |
+| **Total** | | **431** |
 
-The analysis therefore evaluates predictive relationships using revised historical data rather than providing a fully real-time forecasting simulation.
+For the final test, the main models are refitted using the combined training and validation periods, resulting in 359 training observations.
 
-The relatively small number of monthly observations limits the complexity of the models, particularly the neural network. Relationships between credit conditions and equity volatility may also change over time.
+All competing specifications are evaluated using identical forecast months.
 
-The VIX reflects option-implied volatility over approximately 30 days, whereas the prediction target measures realised volatility over the next calendar month. Their horizons are similar but do not match exactly.
+Forecast accuracy is measured using:
 
-The analysis assesses predictive performance and does not establish a causal relationship between credit conditions and equity volatility.
+- **Mean Absolute Error (MAE)** — the average absolute forecasting error.
+- **Root Mean Squared Error (RMSE)** — a measure that assigns greater weight to large forecasting errors.
 
-## Working Environment
+Both metrics are expressed in annualised volatility percentage points. Lower values indicate greater forecasting accuracy.
 
-The project uses Python and Jupyter notebooks in GitHub Codespaces.
+## 6. Robustness and Additional Analyses
 
-Data sources, preparation steps, modelling choices and evaluation procedures are documented alongside the code.
+### Expanding-window validation
+
+Models are retrained before each validation year from 2015 to 2019 using all preceding observations.
+
+This analysis examines whether the contribution of the EBP remains consistent across different training periods.
+
+### Neural network sensitivity
+
+Five neural network configurations are evaluated using ten random initialisations each.
+
+The analysis considers:
+
+- Hidden layer sizes of 4, 8 and 16 neurons.
+- Regularisation parameters of 0.1, 1.0 and 10.0.
+- Random seeds from 42 to 51.
+
+Each configuration is evaluated with and without the EBP, resulting in 100 neural network fits.
+
+Training and validation errors are compared to investigate potential overfitting.
+
+### Gaussian Process Regression
+
+Gaussian Process Regression is evaluated using a Radial Basis Function (RBF) kernel combined with a White Kernel to account for observation noise.
+
+This supplementary analysis examines whether the predictive contribution of the EBP persists under an alternative nonlinear specification.
+
+### Monthly forecast error analysis
+
+Individual monthly forecasting errors are examined to identify observations that contribute disproportionately to differences in aggregate performance.
+
+### Financial stress analysis
+
+An exploratory analysis investigates whether the predictive contribution of the EBP varies during periods of elevated financial stress.
+
+Market conditions are classified using the highest daily VIX closing value during the month preceding the forecast target.
+
+Two thresholds are considered:
+
+- **Financial stress:** VIX above 35.
+- **Extreme financial stress:** VIX above 40.
+
+The analysis also examines the sensitivity of the results to the exclusion of April 2020 and May 2025, the two months with the largest positive contributions to the neural network's squared error improvement.
+
+These supplementary analyses are interpreted as exploratory robustness checks because they were developed after observing the initial test results.
+
+## 7. Main Results
+
+### Out-of-sample forecasting performance
+
+The following results cover January 2020 to December 2025.
+
+| Model | MAE | RMSE |
+|---|---:|---:|
+| Persistence | 6.73 | 12.70 |
+| Linear regression A | 5.99 | 11.33 |
+| Neural network A | 6.11 | 11.81 |
+| Linear regression B | 5.27 | **9.84** |
+| Neural network B | 6.42 | 13.62 |
+| Linear regression C | **5.22** | 9.86 |
+| Neural network C | 6.00 | 11.22 |
+
+### Key findings
+
+- Including the VIX substantially improves linear regression forecasts relative to using past realised volatility alone.
+- Adding the EBP provides a marginal improvement in linear regression MAE, accompanied by a slight deterioration in RMSE.
+- The neural network benefits from the EBP during the test period, although much of the improvement is concentrated in two exceptional months.
+- During validation, the EBP increases the MAE of all three machine learning approaches.
+- Neural network sensitivity analysis indicates that the limited predictive contribution of the EBP during validation persists across alternative configurations and random initialisations.
+
+### Financial stress results
+
+The table below reports the relative reduction in MAE obtained by adding the EBP. Positive values indicate improved forecasting accuracy.
+
+| Market conditions | Months | Linear regression | Neural network |
+|---|---:|---:|---:|
+| Normal (VIX ≤ 35) | 61 | −1.46% | −5.86% |
+| Stress (VIX > 35) | 11 | +4.11% | +18.00% |
+| Stress excluding two exceptional months | 9 | +0.99% | −6.11% |
+| Normal (VIX ≤ 40) | 66 | −0.75% | −5.43% |
+| Extreme stress (VIX > 40) | 6 | +4.01% | +21.45% |
+| Extreme stress excluding two exceptional months | 4 | −0.11% | −7.38% |
+
+![EBP forecast gains across market conditions](figures/stress_gains.png)
+
+### Conclusion
+
+The Excess Bond Premium provides limited and unstable incremental predictive value for one-month-ahead S&P 500 realised volatility forecasts beyond past volatility and the VIX.
+
+Its contribution appears stronger during certain episodes of financial stress. However, these improvements are sensitive to a small number of exceptional observations, particularly for the neural network.
+
+## 8. Repository Structure
+
+```text
+ada-credit-volatility/
+├── docs/
+│   └── proposal.md
+├── figures/
+│   ├── ebp.png
+│   ├── monthly_credit_gains.png
+│   ├── sp500_realised_volatility.png
+│   ├── stress_gains.png
+│   └── vix.png
+├── scripts/
+│   ├── download_data.py
+│   ├── explore_data.py
+│   ├── build_monthly_dataset.py
+│   ├── plot_data.py
+│   ├── forecast_models.py
+│   ├── evaluate_linear_models.py
+│   ├── evaluate_neural_networks.py
+│   ├── validate_by_year.py
+│   ├── network_sensitivity.py
+│   ├── evaluate_gaussian_process.py
+│   ├── evaluate_test_models.py
+│   ├── analyse_test_errors.py
+│   ├── plot_credit_gains.py
+│   ├── analyse_stress.py
+│   └── plot_stress_gains.py
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
+
+The `data/` and `results/` directories are generated automatically when running the relevant scripts.
+
+The `forecast_models.py` module contains shared model definitions and predictor sets imported by the evaluation scripts.
+
+## 9. Installation and Reproducibility
+
+### Requirements
+
+The project was developed and tested using Python in GitHub Codespaces.
+
+The required Python packages are listed in `requirements.txt`.
+
+The complete analysis takes approximately **30 seconds** in the tested GitHub Codespaces environment, excluding dependency installation and data downloads.
+
+No GPU or specialised computing hardware is required.
+
+### Step 1 — Clone the repository
+
+```bash
+git clone https://github.com/niko1012/ada-credit-volatility.git
+cd ada-credit-volatility
+```
+
+### Step 2 — Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Step 3 — Obtain and prepare the data
+
+Subject to the data providers' access conditions, run the following commands from the repository root.
+
+```bash
+python scripts/download_data.py
+python scripts/explore_data.py
+python scripts/build_monthly_dataset.py
+python scripts/plot_data.py
+```
+
+These scripts obtain the datasets, perform initial quality checks, construct the monthly forecasting dataset and generate descriptive figures.
+
+### Step 4 — Validate the models
+
+```bash
+python scripts/evaluate_linear_models.py
+python scripts/evaluate_neural_networks.py
+python scripts/validate_by_year.py
+python scripts/network_sensitivity.py
+python scripts/evaluate_gaussian_process.py
+```
+
+### Step 5 — Reproduce the final forecasting results
+
+```bash
+python scripts/evaluate_test_models.py
+python scripts/analyse_test_errors.py
+python scripts/plot_credit_gains.py
+```
+
+### Step 6 — Analyse financial stress periods
+
+```bash
+python scripts/analyse_stress.py
+python scripts/plot_stress_gains.py
+```
+
+### Generated outputs
+
+The following files are generated automatically during execution.
+
+| File | Description |
+|---|---|
+| `data/processed/monthly_dataset.csv` | Monthly forecasting dataset |
+| `results/yearly_validation.csv` | Expanding-window validation results |
+| `results/network_sensitivity.csv` | Neural network sensitivity results |
+| `results/gaussian_process_validation.csv` | Gaussian process validation results |
+| `results/test_scores.csv` | Final forecasting performance |
+| `results/test_predictions.csv` | Individual monthly forecasts |
+| `results/stress_analysis.csv` | Performance across market conditions |
+| `figures/` | Descriptive and forecasting figures |
+
+Historical data revisions and differences in software versions may lead to small variations in reproduced results.
+
+## 10. Limitations
+
+Several limitations should be considered when interpreting the findings.
+
+- The monthly forecasting dataset contains a relatively small number of observations, particularly for neural network estimation.
+- The EBP is published with a delay and its historical estimates may be revised. The one-month lag approximates its publication timing, while the historical dataset does not reconstruct every original data release.
+- The VIX measures implied volatility over approximately 30 days, whereas the forecasting target covers the following calendar month.
+- Relationships between credit markets and equity volatility may change over time.
+- The financial stress subsamples contain relatively few observations, limiting the generalisability of the findings.
+- The analysis evaluates predictive relationships and does not establish causality.
