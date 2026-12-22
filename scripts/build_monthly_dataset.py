@@ -14,6 +14,8 @@ sp500 = sp500.sort_values("Date")
 sp500["daily_return"] = sp500["Close"].pct_change(fill_method=None)
 sp500["month"] = sp500["Date"].dt.to_period("M")
 realised_vol = sp500.groupby("month")["daily_return"].std() * np.sqrt(252) * 100
+# Limit floating-point differences across platforms before shifting the target.
+realised_vol = realised_vol.round(6)
 
 # Use the closing VIX value from the last trading day of each month.
 vix = pd.read_csv(raw_dir / "vix.csv")
