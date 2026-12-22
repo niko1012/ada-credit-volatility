@@ -44,6 +44,8 @@ Monthly realised volatility is calculated as the sample standard deviation of da
 
 `realised_volatility = standard_deviation(daily_returns) × sqrt(252) × 100`
 
+The preparation script rounds annualised volatility to six decimal places before creating the next-month target. This limits differences in the last decimal places across computing environments.
+
 The VIX is represented by its closing value on the final trading day of each month.
 
 The EBP is lagged by one calendar month to account for its publication delay.
@@ -191,25 +193,25 @@ These supplementary analyses are interpreted as exploratory robustness checks be
 
 ### Out-of-sample forecasting performance
 
-The following results cover January 2020 to December 2025.
+These results cover January 2020 to December 2025. The neural network uses seed 42 in the main comparison. All scores below come from GitHub Codespaces.
 
 | Model | MAE | RMSE |
 |---|---:|---:|
 | Persistence | 6.73 | 12.70 |
 | Linear regression A | 5.99 | 11.33 |
-| Neural network A | 6.11 | 11.81 |
+| Neural network A | 6.12 | 11.82 |
 | Linear regression B | 5.27 | **9.84** |
-| Neural network B | 6.42 | 13.62 |
+| Neural network B | 6.37 | 13.68 |
 | Linear regression C | **5.22** | 9.86 |
-| Neural network C | 6.00 | 11.22 |
+| Neural network C | 5.99 | 11.16 |
 
 ### Key findings
 
 - Including the VIX substantially improves linear regression forecasts relative to using past realised volatility alone.
 - Adding the EBP provides a marginal improvement in linear regression MAE, accompanied by a slight deterioration in RMSE.
-- The neural network benefits from the EBP during the test period, although much of the improvement is concentrated in two exceptional months.
+- The EBP reduces the network's absolute error in 33 of 72 test months. Excluding April 2020 and May 2025, it increases MAE by about 0.38 percentage points.
 - During validation, the EBP increases the MAE of all three machine learning approaches.
-- Neural network sensitivity analysis indicates that the limited predictive contribution of the EBP during validation persists across alternative configurations and random initialisations.
+- The EBP reduces validation MAE in 6 of 50 paired network fits. All five configurations have negative median gains in both MAE and RMSE.
 
 ### Financial stress results
 
@@ -217,14 +219,27 @@ The table below reports the relative reduction in MAE obtained by adding the EBP
 
 | Market conditions | Months | Linear regression | Neural network |
 |---|---:|---:|---:|
-| Normal (VIX ≤ 35) | 61 | −1.46% | −5.86% |
-| Stress (VIX > 35) | 11 | +4.11% | +18.00% |
-| Stress excluding two exceptional months | 9 | +0.99% | −6.11% |
-| Normal (VIX ≤ 40) | 66 | −0.75% | −5.43% |
+| Normal (VIX ≤ 35) | 61 | −1.46% | −6.34% |
+| Stress (VIX > 35) | 11 | +4.11% | +17.25% |
+| Stress excluding two exceptional months | 9 | +0.99% | −9.97% |
+| Normal (VIX ≤ 40) | 66 | −0.75% | −6.63% |
 | Extreme stress (VIX > 40) | 6 | +4.01% | +21.45% |
-| Extreme stress excluding two exceptional months | 4 | −0.11% | −7.38% |
+| Extreme stress excluding two exceptional months | 4 | −0.11% | −10.48% |
 
 ![EBP forecast gains across market conditions](figures/stress_gains.png)
+
+### Timing of the EBP release
+
+The hypothetical C0 model uses the EBP for the month in which the forecast is made. The following counts show how often C0 lowered the neural network's error across ten initialisations.
+
+| Period | Compared with | Lower MAE | Lower RMSE |
+|---|---|---:|---:|
+| Validation | B (no EBP) | 1/10 | 7/10 |
+| Validation | C (lagged EBP) | 6/10 | 8/10 |
+| Test | B (no EBP) | 6/10 | 7/10 |
+| Test | C (lagged EBP) | 6/10 | 6/10 |
+
+The apparent advantage of earlier access to the EBP depends on the evaluation period and the error measure.
 
 ### Conclusion
 
@@ -358,7 +373,9 @@ The following files are generated automatically during execution.
 | `results/ebp_timing.csv` | Exploratory comparison of B, C and C0 across periods and seeds |
 | `figures/` | Descriptive and forecasting figures |
 
-Hardware differences, numerical optimisation and updates to the S&P 500 or VIX data may cause small variations in the results.
+A rerun on macOS (Apple Silicon) with the same package versions produced a byte-for-byte identical monthly CSV. The linear test scores matched to two decimals. For neural network C, test MAE and RMSE were 6.01 and 11.19 on macOS compared with 5.99 and 11.16 in Codespaces. C0 beat B on validation MAE in 2 of 10 initialisations on macOS and 1 of 10 in Codespaces. The six-decimal rounding step was introduced after comparing the two environments. It standardised the inputs in this check, although neural network fits still varied.
+
+Future downloads of the S&P 500 or VIX series may also reflect provider revisions.
 
 ## 10. Limitations
 
