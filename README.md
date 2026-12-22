@@ -179,6 +179,12 @@ Two thresholds are considered:
 
 The analysis also examines the sensitivity of the results to the exclusion of April 2020 and May 2025, the two months with the largest positive contributions to the neural network's squared error improvement.
 
+### EBP publication lag
+
+Could the one-month publication lag explain the small gains? An exploratory check replaces the lagged EBP in C with the forecast month’s EBP (C0). For a forecast made on 30 April for May, C uses March’s EBP and C0 uses April’s. A manager could estimate April’s EBP at month-end, but the accuracy of that estimate is unknown. C0 uses the subsequently published, revised value from the same historical snapshot. Its scores describe a hypothetical scenario. The main comparison remains B versus C.
+
+The check refits all three specifications on the original time splits, with neural network seeds 42–51. It reports the original configuration and counts how often C0 reduces each error relative to B and C separately. The same months are used in every run.
+
 These supplementary analyses are interpreted as exploratory robustness checks because they were developed after observing the initial test results.
 
 ## 7. Main Results
@@ -256,7 +262,8 @@ ada-credit-volatility/
 │   ├── analyse_test_errors.py
 │   ├── plot_credit_gains.py
 │   ├── analyse_stress.py
-│   └── plot_stress_gains.py
+│   ├── plot_stress_gains.py
+│   └── check_ebp_timing.py
 ├── .gitignore
 ├── README.md
 └── requirements.txt
@@ -274,7 +281,7 @@ The project was developed and tested with Python 3.14.2 in GitHub Codespaces.
 
 The `requirements.txt` file specifies the exact versions of the required Python packages to improve reproducibility across computing environments.
 
-The complete analysis takes approximately **30 seconds** in the tested GitHub Codespaces environment, excluding dependency installation and data downloads.
+The analysis through Step 6 takes approximately **30 seconds** in the tested GitHub Codespaces environment, excluding dependency installation and data downloads.
 
 No GPU or specialised computing hardware is required.
 
@@ -329,6 +336,12 @@ python scripts/analyse_stress.py
 python scripts/plot_stress_gains.py
 ```
 
+### Step 7 — Check the impact of the EBP publication lag
+
+```bash
+python scripts/check_ebp_timing.py
+```
+
 ### Generated outputs
 
 The following files are generated automatically during execution.
@@ -342,6 +355,7 @@ The following files are generated automatically during execution.
 | `results/test_scores.csv` | Final forecasting performance |
 | `results/test_predictions.csv` | Individual monthly forecasts |
 | `results/stress_analysis.csv` | Performance across market conditions |
+| `results/ebp_timing.csv` | Exploratory comparison of B, C and C0 across periods and seeds |
 | `figures/` | Descriptive and forecasting figures |
 
 Hardware differences, numerical optimisation and updates to the S&P 500 or VIX data may cause small variations in the results.
