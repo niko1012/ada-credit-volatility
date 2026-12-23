@@ -281,7 +281,8 @@ ada-credit-volatility/
 │   └── check_ebp_timing.py
 ├── .gitignore
 ├── README.md
-└── requirements.txt
+├── requirements.txt
+└── run_all.py
 ```
 
 The scripts create `data/raw/`, `data/processed/` and `results/` automatically.
@@ -313,9 +314,23 @@ cd ada-credit-volatility
 python -m pip install -r requirements.txt
 ```
 
-### Step 3 — Obtain and prepare the data
+### Choose how to run the analysis
 
-Subject to the data providers' access conditions, run the following commands from the repository root.
+After Steps 1 and 2, choose one of the following options from the repository root. The data providers' access conditions in Section 3 apply to both.
+
+**Option A — Run the full analysis**
+
+```bash
+python run_all.py
+```
+
+This command runs all 15 scripts in Steps 3–7 in order. It downloads the S&P 500 and VIX data, uses the saved EBP snapshot, and regenerates the monthly dataset, results and figures. It overwrites existing outputs and stops if a script fails. Once it finishes, you can skip to [Generated outputs](#generated-outputs).
+
+**Option B — Run individual scripts**
+
+Follow Steps 3–7 below. If you already have the raw files in `data/raw/` and want to keep them, skip `download_data.py` and start with `explore_data.py`.
+
+### Step 3 — Obtain and prepare the data
 
 ```bash
 python scripts/download_data.py
