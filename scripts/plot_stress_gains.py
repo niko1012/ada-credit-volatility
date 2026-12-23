@@ -48,7 +48,7 @@ for ax, threshold in zip(axes, [35, 40]):
         pad=8,
     )
 
-    ax.set_xlim(-12, 27)
+    ax.set_xlim(-16, 27)
     ax.set_xticks(range(-10, 26, 5))
     ax.xaxis.set_major_formatter(PercentFormatter(100, decimals=0))
 
