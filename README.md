@@ -2,6 +2,8 @@
 
 **Nikola Samardzic — Advanced Data Analytics — HEC Lausanne, 2026**
 
+[Watch the project presentation on YouTube (15:01)](https://www.youtube.com/watch?v=kgLp521Vs-M)
+
 ## 1. Research Question
 
 **Does credit-market information improve one-month-ahead forecasts of S&P 500 realised volatility beyond past volatility and the VIX?**
